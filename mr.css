@@ -256,6 +256,7 @@ body { margin:0; }
 .t-act h2 { margin:0; font-family: var(--font-display); font-size:28px; line-height:1.2; font-weight:700; letter-spacing:-.02em; color: var(--ink); }
 .t-act p { margin: var(--space-2) 0 0; font-size:15px; line-height:1.6; color: var(--ink-muted); max-width: 640px; }
 .t-act span { font-family: var(--font-mono); font-size:12px; letter-spacing:.06em; color: var(--ink-muted); white-space:nowrap; }
+@media (max-width: 700px) { .t-act { flex-wrap:wrap; } .t-act span { white-space:normal; } }
 @media (max-width: 900px) { .t-brief { grid-template-columns: 1fr; } }
 @media (max-width: 900px) { .t-anchor { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; scroll-padding-inline: var(--gutter); } .t-anchor::-webkit-scrollbar { display: none; } .t-anchor > * { flex: 0 0 auto; } }
 /* Scene by scene: one row per written chapter, its scenes as blocks sized by length and coloured by the world they are set on. */
