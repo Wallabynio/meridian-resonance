@@ -411,7 +411,7 @@ a.t-person:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px;
 .t-know ul li a:hover { text-decoration: underline; }
 .t-know ul li a:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
 .t-know .t-none { color: var(--ink-muted); }
-@media (max-width: 900px) { .t-know > li { grid-template-columns: 1fr; gap: var(--space-3); } .t-know > li.t-know__head { display:none; } .t-know > li > div:nth-child(2)::before { content:'The plan'; } .t-know > li > div:nth-child(3)::before { content:'On the page'; } .t-know > li > div:nth-child(n+2)::before { display:block; margin-bottom: var(--space-2); font-family: var(--font-display); font-size:11px; font-weight:700; letter-spacing:.14em; text-transform:uppercase; color: var(--ink-muted); } }
+@media (max-width: 900px) { .t-know > li { grid-template-columns: 1fr; gap: var(--space-3); } .t-know > li.t-know__head { display:none; } .t-know > li > div:nth-child(2)::before { content:'Who learns it, and when'; } .t-know > li > div:nth-child(3)::before { content:'The chapters'; } .t-know > li > div:nth-child(n+2)::before { display:block; margin-bottom: var(--space-2); font-family: var(--font-display); font-size:11px; font-weight:700; letter-spacing:.14em; text-transform:uppercase; color: var(--ink-muted); } }
 .t-blocs { display:grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: var(--space-5); }
 .t-bloc { display:flex; flex-direction:column; gap: var(--space-3); padding: var(--pad-box); background: var(--surface-100); border:1px solid var(--line); border-radius: var(--radius-md); }
 .t-bloc h3 { margin:0; font-family: var(--font-display); font-size:28px; line-height:1.2; font-weight:700; letter-spacing:-.02em; color: var(--ink); }
