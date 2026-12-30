@@ -67,7 +67,7 @@ a.mr-tag--outline:hover { border-color: var(--ink); }
 /* NavBar menu — below 900px the links fold into a native disclosure, so it works without script */
 .mr-nav { position: relative; }
 .mr-nav__menu { display: none; }
-.mr-nav__toggle { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; box-sizing: border-box; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); background: var(--ground); color: var(--ink); cursor: pointer; list-style: none; transition: background-color var(--dur-fast) var(--ease-dock), color var(--dur-fast) var(--ease-dock), border-color var(--dur-fast) var(--ease-dock); }
+.mr-nav__toggle { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; box-sizing: border-box; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); background: var(--ground); color: var(--ink); cursor: pointer; list-style: none; transition: background-color var(--dur-fast) var(--ease-dock), color var(--dur-fast) var(--ease-dock), border-color var(--dur-fast) var(--ease-dock); }
 .mr-nav__toggle::-webkit-details-marker { display: none; }
 .mr-nav__toggle:hover, .mr-nav__menu[open] .mr-nav__toggle { background: var(--ink); color: var(--on-inverse); border-color: var(--ink); }
 .mr-nav__toggle:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
