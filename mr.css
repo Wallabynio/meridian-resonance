@@ -226,6 +226,20 @@ a.mr-chapter:hover .mr-chapter__go .mr-arrow { transform: translateX(4px); }
 /* The NavBar stays at the top of every page, solid up through the phone's status bar, so the browser's own translucent bars never fade the logo or the menu. Its menu panel scrolls inside the screen. */
 .mr-nav { position: sticky; top: 0; z-index: 30; }
 .mr-nav__panel { max-height: calc(100dvh - var(--nav-h) - env(safe-area-inset-top, 0px)); overflow-y: auto; overscroll-behavior: contain; }
+/* One step back. The button sits in the NavBar, so it is in reach wherever the page is scrolled to; the Trail under the bar says where the page belongs. */
+.mr-nav__back { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 44px; height: 44px; box-sizing: border-box; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); background: var(--ground); color: var(--ink); text-decoration: none; transition: background-color var(--dur-fast) var(--ease-dock), color var(--dur-fast) var(--ease-dock); }
+.mr-nav__back:hover { background: var(--ink); color: var(--on-inverse); border-color: var(--ink); }
+.mr-nav__back + .mr-nav__brand { margin-left: calc(var(--space-4) * -1); }
+@media (max-width: 900px) { .mr-nav__back + .mr-nav__brand { margin-left: 0; } }
+.mr-trail { padding: var(--space-3) var(--gutter); background: var(--ground); border-bottom: 1px solid var(--line); font-family: var(--font-mono); font-size: 12px; line-height: 16px; letter-spacing: 0.06em; }
+.mr-trail ol { display: flex; margin: 0; padding: 0; list-style: none; white-space: nowrap; }
+.mr-trail li { flex: none; color: var(--ink-muted); }
+.mr-trail li + li::before { content: "/"; margin: 0 var(--space-2); color: var(--ink-muted); }
+.mr-trail li:last-child { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--ink); }
+.mr-trail a { padding: var(--space-3) 0; color: var(--azure-text); text-decoration: none; }
+.mr-trail a:hover { text-decoration: underline; }
+.mr-trail a:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) { .mr-nav__back { transition-duration: 1ms !important; } }
 
 body { margin:0; }
 .t-band { padding: var(--band-y) var(--gutter); background: var(--ground); }
