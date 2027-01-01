@@ -27,11 +27,11 @@ const OP = [
  { trip: 1, h: () => '' },
  { im: 'hollow-core', h: () => '<h2 class="title">Would you let go of someone you love, if holding on meant feeding the thing that took them?</h2>' }];
 const K = OP.length, unit = () => film.clientHeight * (coarse ? 1 : .85), LAST = K + N - 1;
-$('.cue b').textContent = coarse ? 'Swipe up' : 'Scroll down'; $('.run').innerHTML = '<i></i>'.repeat(K + N);
+$('.run').innerHTML = '<i></i>'.repeat(K + N);
 const seen = {}, CROP = [[1, 50, 50], [1.5, 28, 42], [1.42, 72, 56], [1.7, 50, 60], [1.55, 36, 64], [1.5, 66, 36]]; CH.forEach(c => c.n2 = seen[c.img] = (seen[c.img] ?? -1) + 1);
 const shot = i => i < K ? OP[i] : { im: CH[i - K].img, c: CROP[CH[i - K].n2 % 6] }, pos = s => s ? `transform-origin:${s[1]}% ${s[2]}%;` : '';
 function dress(el, i) { if (el.dataset.i === String(i)) return; el.dataset.i = i; const s = shot(i); el.className = 'pic' + (s.trip ? ' bare' : ''); el.innerHTML = s.trip ? TR : s.im ? `<img src="images/${s.im}.webp" alt="" style="${pos(s.c)}">` : ''; }
-let was = -1, shown = '', P = 0, lastS = -1, rest = 0, lastTop = 0, pull = null, grab = null, swallow = false; let [lo, hi] = $('#reel').children; const ED = $$('.edge'), warm = {};
+let was = -1, P = 0, lastS = -1, rest = 0, lastTop = 0, pull = null, grab = null, swallow = false; let [lo, hi] = $('#reel').children; const ED = $$('.edge'), warm = {};
 const intro = () => Math.round(P) < K, cap = s => s ? s[0].toUpperCase() + s.slice(1) : '';
 const ini = n => n.replace(/^(The|A|An) /i, '').split(' ').map(w => w[0]).slice(0, 2).join('').toUpperCase(), ph = (f, n) => f ? `<img src="characters/${f}-face.webp" alt="" loading="lazy">` : esc(ini(n));
 // the people in this chapter: those who stay slide along, the rest come and go
@@ -46,8 +46,8 @@ function cast(c) {
   castNow.forEach((b, k) => { if (!used.has(k)) { castNow.delete(k); b.style.transitionDelay = '0ms'; b.style.opacity = 0; b.style.transform += ' scale(.6)'; b.style.pointerEvents = 'none'; setTimeout(() => b.remove(), 500); } });
 }
 function caption(cur) {
-  unhint(); if (cur >= K && was >= K && cur !== was) learn('move'); was = cur; $('.way [data-step="-1"]').disabled = !cur; $('.way [data-step="1"]').disabled = cur === LAST;
-  const a = cur < K, c = a ? CH[0] : CH[cur - K]; st.to = c.i; film.classList.toggle('intro', a); film.classList.toggle('first', !cur); document.body.classList.toggle('opening', a); film.classList.toggle('bare', !!(a && OP[cur].trip)); say.classList.toggle('tell', a && cur > 0);
+  if (cur >= K && was >= K && cur !== was) learn('move'); was = cur; $('.way [data-step="-1"]').disabled = !cur; $('.way [data-step="1"]').disabled = cur === LAST;
+  const a = cur < K, c = a ? CH[0] : CH[cur - K]; st.to = c.i; film.classList.toggle('intro', a); document.body.classList.toggle('opening', a); film.classList.toggle('bare', !!(a && OP[cur].trip)); say.classList.toggle('tell', a && cur > 0);
   say.innerHTML = a ? OP[cur].h() : `<h2 class="title" style="font-stretch:${stretch(c.v)}%">${esc(c.t)}</h2><p>${esc(c.date)}<br>${esc(c.who)}, ${esc(c.where)}</p><div class="do"><button class="go" data-to="read-${c.k}">Read</button><button class="alt" data-to="x-c-${c.k}">Behind the chapter</button></div>`;
   cast(a ? null : c); sky.noise = c.dark ? 1 : 0; const r = $('#rail'); r.setAttribute('aria-valuenow', c.i); r.setAttribute('aria-valuetext', `${c.t}, ${c.date}`);
 }
@@ -71,22 +71,31 @@ function reel(now, dt) {
   $('#sky').style.opacity = film.classList.contains('intro') ? 0 : 1;
 }
 
-/* ---------- the hints: one line, one place, one thing at a time; each goes for good once it has been done ---------- */
-const TAP = coarse ? 'Tap' : 'Click', HINT = {
- move: coarse ? 'Swipe up for the next chapter, down to go back.' : 'Scroll down for the next chapter, up to go back. The arrow keys work too.',
- faces: TAP + ' a face to see who they are.', worlds: TAP + ' Earth or Mars to see the places there.', line: 'Drag along the line to reach any chapter.',
- read: 'Scroll to read. The next chapter follows.', world: 'Choose a place. Back returns to the story.', file: 'Anything in blue opens. Back brings you back.' };
-const hintEl = $('#hint'); let told = keep.get('mr-hints') || {}, hinting = '', hintAt = 0, hintWait = 0;
-const learn = k => { if (told[k] === 9) return; told[k] = 9; keep.set('mr-hints', told); if (hinting === k) unhint(); };
-function unhint() { hintWait = 0; if (!hinting) return; if (told[hinting] !== 9 && performance.now() - hintAt > 1800) { told[hinting] = (told[hinting] || 0) + 1; keep.set('mr-hints', told); } hinting = ''; delete document.body.dataset.hint; hintEl.classList.remove('on'); }
-function hint(k) { hinting = k; hintAt = performance.now(); document.body.dataset.hint = k; $('span', hintEl).textContent = HINT[k]; hintEl.classList.add('on'); }
-// once a moment: is there something to show here that this visitor has not done yet?
+/* ---------- the hints: one line, one place, one thing at a time. They follow where the visitor is, rest once seen, and come round again ---------- */
+const TAP = coarse ? 'Tap' : 'Click', GO = coarse ? 'Swipe up' : 'Scroll down', BACK = coarse ? 'down' : 'up', HINT = {
+ start: GO + ' to begin.', on: `${GO} to go on, ${BACK} to go back.`,
+ move: `${GO} for the next chapter, ${BACK} to go back.` + (coarse ? '' : ' The arrow keys work too.'), faces: TAP + ' a face to see who they are.', worlds: TAP + ' Earth or Mars to see the places there.',
+ line: 'Drag along the line to reach any chapter.', behind: 'Behind the chapter opens everything about it.',
+ read: 'Scroll to read. The next chapter follows.', size: 'Aa changes the size of the text.', made: 'Behind it opens everything about this chapter.',
+ world: 'Choose a place. Back returns to the story.', file: 'Anything in blue opens. Back brings you back.', mini: TAP + ' the line to go to one of these chapters.', search: 'Search looks inside the books too.' };
+// what can be said where; how many visits pass between two hints; and whether a pause brings one back
+const SAY = { title: [['start'], 1, 9], opening: [['on'], 99, 7], film: [['move', 'faces', 'worlds', 'line', 'behind'], 1, 20], read: [['read', 'size', 'made'], 2, 0], world: [['world'], 1, 25], file: [['file', 'mini'], 3, 0], index: [['search'], 3, 0] };
+const hintEl = $('#hint'), heard = {}, done = {}, visits = {}, lastAt = {}; let hinting = '', hintAt = 0, place = '', since = 0, still = 0;
+const learn = k => { done[k] = 1; if (hinting === k) unhint(); };
+function unhint() { hinting = ''; delete document.body.dataset.hint; hintEl.classList.remove('on'); still = performance.now(); }
+function hint(k, on) { hinting = k; hintAt = performance.now(); heard[k] = lastAt[on] = visits[on]; document.body.dataset.hint = k; $('span', hintEl).textContent = HINT[k]; hintEl.classList.add('on'); if (on === 'read') rb.classList.remove('away'); }
+for (const t of ['pointerdown', 'keydown', 'wheel']) addEventListener(t, () => still = performance.now(), { passive: true });
 setInterval(() => {
-  const B = document.body.classList, now = performance.now(), on = B.contains('index') ? '' : B.contains('file') ? 'file' : B.contains('read') ? 'read' : world ? 'world' : intro() ? '' : 'film';
-  if (hinting && (on !== 'film' ? hinting !== on : 'read world file'.includes(hinting))) unhint(); if (!on || document.hidden) return;
-  if (hinting) { if (on !== 'film' && (now - hintAt > 8000 || on === 'read' && now - hintAt > 2500 && rd.scrollTop > innerHeight * .4)) learn(hinting); return; }
-  const k = on !== 'film' ? (told[on] ? '' : on) : Math.abs(P - Math.round(P)) > .001 ? '' : ['move', 'faces', 'worlds', 'line'].filter(k => (told[k] || 0) < 2 && (k !== 'faces' || $('.cast button:enabled'))).sort((a, b) => (told[a] || 0) - (told[b] || 0))[0];
-  if (!k || shown === st.to + on + k) return; if (!hintWait) { hintWait = now; return; } if (now - hintWait > 900) { hintWait = 0; if (on === 'film') shown = st.to + on + k; hint(k); }
+  if (document.hidden) return; const B = document.body.classList, now = performance.now(), on = B.contains('index') ? 'index' : B.contains('file') ? 'file' : B.contains('read') ? 'read' : world ? 'world' : !intro() ? 'film' : Math.round(P) ? 'opening' : 'title';
+  const spot = on + (on === 'file' ? here : on === 'world' ? world : on === 'index' ? '' : on === 'opening' || on === 'film' ? Math.round(P) : on === 'read' ? st.to : '');
+  if (spot !== place) { if (hinting) unhint(); place = spot; since = still = now; visits[on] = (visits[on] || 0) + 1; return; }
+  if (on === 'index' && index.scrollTop > 12 || on === 'file' && innerWidth <= 800 && file.scrollTop > innerHeight * .25) return hinting ? unhint() : 0;
+  if (hinting) { if (on === 'read' ? now - hintAt > 2500 && st.rf > .02 || now - hintAt > 9000 : on !== 'title' && now - hintAt > 12000) unhint(); return; }
+  if (on !== 'index' && on !== 'file' && on !== 'read' && !world && Math.abs(P - Math.round(P)) > .001) return;
+  const [all, gap, pause] = SAY[on], can = all.filter(k => (k !== 'faces' || $('.cast button:enabled')) && (k !== 'mini' || drawMini)), n = visits[on], oldest = can.slice().sort((a, b) => (heard[a] ?? -1) - (heard[b] ?? -1))[0]; if (!oldest) return;
+  if (pause && now - still > pause * 1000) return hint(oldest, on);                                   // someone has stopped: offer the next thing
+  if (now - since < 900 || lastAt[on] === n || lastAt[on] != null && n - lastAt[on] < gap || on === 'opening' || on === 'read' && st.rf > .02) return;
+  const k = on === 'film' ? can.find(k => heard[k] == null) || can.filter(k => n - heard[k] >= (done[k] ? 14 : 8)).sort((a, b) => heard[a] - heard[b])[0] : oldest; if (k) hint(k, on);
 }, 250);
 
 /* ---------- reading: one unbroken page from the first line to the last ---------- */
@@ -112,7 +121,7 @@ function readTick(now) {
   if (!adding && y + vh * 3 > rd.scrollHeight) { const n = +secs[secs.length - 1].dataset.i + 1; if (n < N) { adding = true; addSec(n).then(s => { secs.push(s); secs.ok = 0; adding = false; }, () => setTimeout(() => adding = false, 3000)); } }
   let cur = secs[0]; secs.forEach((s, k) => { const top = s.offsetTop - y; if (top < vh * .5) cur = s; if (k && top > -vh * 1.2 && top < vh) { let q = clamp((vh * .62 - top) / (vh * 1.15), 0, 1); q = q * q * (3 - 2 * q); const pc = $('.pic', s); pc.style.clipPath = `inset(${(1 - q) * 50}% 0)`; $('.hd', s).style.opacity = clamp(q * 3 - 1.6, 0, 1); } });
   const c = CH[+cur.dataset.i], a = $('article', cur), f = clamp((y + vh * .5 - cur.offsetTop - a.offsetTop) / a.offsetHeight, 0, 1), left = Math.ceil(c.n * (1 - f) / 240);
-  $('i', rb).style.transform = `scaleX(${f})`; $('p', rb).textContent = `${c.t}, ${left > 1 ? left + ' minutes left' : 'nearly done'}`; if (Math.abs(y - rTop) > 12) { rb.classList.toggle('away', y > rTop && f > .01); rTop = y; }
+  st.rf = f; $('i', rb).style.transform = `scaleX(${f})`; $('p', rb).textContent = `${c.t}, ${left > 1 ? left + ' minutes left' : 'nearly done'}`; if (Math.abs(y - rTop) > 12) { rb.classList.toggle('away', y > rTop && f > .01); rTop = y; }
   if (st.to !== c.i) { st.to = c.i; go(c.i, true); } mark('read-' + c.k); clearTimeout(readTick.t); readTick.t = setTimeout(() => keep.set('mr-read', { k: c.k, y: f }), 400);
 }
 
@@ -139,9 +148,9 @@ const index = $('#index'), ls = $('.ls'), find = $('#find'), of = (...k) => IX.f
 const row = (e, f) => `<button data-to="x-${e.id}">${f ? `<span class="f">${ph(e.p, e.t)}</span>` : ''}<span>${esc(e.t)}${e.l ? `<small>${esc(cap(e.l))}</small>` : ''}</span></button>`, c3 = (a, f) => `<div class="c3">${a.map(e => row(e, f)).join('')}</div>`;
 const LEAD = 'elena-vazquez kaelin-drake rachel-iverson aurk dora-mavridou daniel-rocha soria-vazquez'.split(' ').map(s => IK['p-' + s]), picBtn = e => `<button data-to="x-${e.id}"><img src="${e.p ? `characters/${e.p}` : `images/${e.im}`}.webp" alt="" loading="lazy"><span>${esc(e.t)}</span></button>`;
 const scene = c => `<span class="t-strip">${c.s.map(s => `<i class="is-${s[1]}" style="flex-grow:${s[0]}" title="${esc(s[2])}"></i>`).join('')}</span>`, mean = b => { const L = CH.filter(c => c.b === b); return L.reduce((n, c) => n + +c.p, 0) / L.length; }, pick = (...ids) => c3(ids.map(i => IK[i]).filter(Boolean));
-const onward = () => { const r = keep.get('mr-read'), c = r && BY[r.k]; return c ? `<button class="go on" data-to="read-${c.k}">Continue reading ${esc(c.t)}</button>` : ''; }, around = '<button class="alt on" data-do="hints">Show me how to get around</button>';
+const onward = () => { const r = keep.get('mr-read'), c = r && BY[r.k]; return c ? `<button class="go on" data-to="read-${c.k}">Continue reading ${esc(c.t)}</button>` : ''; };
 const GR = {
- Chapters: () => `<div class="do">${onward()}${around}</div>` + pick('overview', 'people-by-chapter', 'places-by-chapter', 'book1', 'book2', 'book3') + [1, 2, 3].map(b => { let act = ''; const L = CH.filter(c => c.b === b), m = mean(b); return `<div class="bk"><h3>${BOOK[b]}</h3><span>How strongly it pulls: ${m.toFixed(2)} of 5</span></div><div class="mr-progress__track"><div class="mr-progress__fill" style="width:${m * 20}%"></div></div>` + L.reduce((h, c) => { if (c.act !== act) { h += (act ? '</div>' : '') + `<h4>${/logue/.test(c.act) ? '' : esc(c.act)}</h4><div class="c3">`; act = c.act; } return h + `<button data-to="${c.k}"><span class="f">${ph((c.f.find(p => c.who.startsWith(p[0].split(' ')[0])) || c.f[0] || [])[2], c.who)}</span><span class="ch">${esc(c.t)}<small>${esc(c.date)}. ${esc(c.where)}</small>${scene(c)}</span><span class="pull" title="How strongly the chapter pulls, out of 5">${c.p}</span></button>`; }, '') + '</div>'; }).join(''),
+ Chapters: () => `<div class="do">${onward()}</div>` + pick('overview', 'people-by-chapter', 'places-by-chapter', 'book1', 'book2', 'book3') + [1, 2, 3].map(b => { let act = ''; const L = CH.filter(c => c.b === b), m = mean(b); return `<div class="bk"><h3>${BOOK[b]}</h3><span>How strongly it pulls: ${m.toFixed(2)} of 5</span></div><div class="mr-progress__track"><div class="mr-progress__fill" style="width:${m * 20}%"></div></div>` + L.reduce((h, c) => { if (c.act !== act) { h += (act ? '</div>' : '') + `<h4>${/logue/.test(c.act) ? '' : esc(c.act)}</h4><div class="c3">`; act = c.act; } return h + `<button data-to="${c.k}"><span class="f">${ph((c.f.find(p => c.who.startsWith(p[0].split(' ')[0])) || c.f[0] || [])[2], c.who)}</span><span class="ch">${esc(c.t)}<small>${esc(c.date)}. ${esc(c.where)}</small>${scene(c)}</span><span class="pull" title="How strongly the chapter pulls, out of 5">${c.p}</span></button>`; }, '') + '</div>'; }).join(''),
  People: () => `<div class="big">${LEAD.map(picBtn).join('')}</div>${pick('cast-overview', 'people-by-chapter', 'who-knows-what')}<h3>Everyone else</h3>${c3(az(of('person').filter(e => !LEAD.includes(e))), 1)}<h3>Faces along the way</h3>${c3(az(of('face')))}<h3>Crowds</h3>${c3(az(of('crowd')))}`,
  Places: () => `<div class="big w">${of('place').map(picBtn).join('')}</div>${pick('world', 'places-by-chapter')}<h3>Rooms and streets</h3>${c3(az(of('room', 'state')))}`,
  'The world': () => `<h3>Before you read</h3>${pick('before-you-read')}<h3>What is true</h3>${c3(of('story').filter(e => e.id !== 'before-you-read'))}${pick('who-knows-what', 'world')}<h3>How people live</h3>${pick('life-overview')}${c3(of('life'))}`,
@@ -170,6 +179,7 @@ const mark = h => { if (h === here) return; here = h; try { history.replaceState
 const to = h => { trail.push(here); if (trail.length > 60) trail.shift(); here = h; try { history.pushState(null, '', '#' + h); } catch { } route(h); };
 const back = () => { const h = trail.pop() ?? (document.body.classList.contains('read') && !/^read/.test(here) ? 'read-' + CH[st.to].k : ''); here = h; try { history.replaceState(null, '', '#' + h); } catch { } route(h); };
 function route(h, q) {
+  if (hinting) unhint();
   document.title = (h.startsWith('x-') && IK[h.slice(2)] ? (h.startsWith('x-c-') ? 'Behind ' + BY[h.slice(4)].t : IK[h.slice(2)].t) + ' | ' : '') + 'Meridian Resonance';
   const B = document.body.classList, isX = h.startsWith('x-'), isC = h === 'contents', isR = h.startsWith('read-') && BY[h.slice(5)], isW = WO[h];
   if (!isX) { file.classList.remove('on'); B.remove('file', 'solid'); drawMini = null; } if (!isC) { index.classList.remove('on'); B.remove('index'); }
@@ -184,7 +194,7 @@ document.addEventListener('click', e => {
   else if (d.sec) document.getElementById(d.sec).scrollIntoView({ behavior: calm ? 'auto' : 'smooth' });
   else if ('copy' in d) { const t = $('p', b.closest('figure')).textContent, ok = s => { b.textContent = s; setTimeout(() => b.textContent = 'Copy', 1600); }; try { navigator.clipboard.writeText(t).then(() => ok('Copied'), () => ok('Select the text to copy it')); } catch { ok('Select the text to copy it'); } } else if ('all' in d) { b.textContent = b.closest('figure').classList.toggle('open') ? 'Show less' : 'Show all'; }
   else if (b.id === 'contents') to('contents'); else if (b.id === 'back') back();
-  else if (d.do === 'film') to(CH[st.to].k); else if (d.do === 'hints') { told = {}; shown = ''; keep.set('mr-hints', told); to(CH[st.to].k); } else if (d.do === 'behind') to('x-c-' + CH[st.to].k); else if (d.do === 'home') { route(''); film.scrollTop = 0; mark(''); } else if (d.do === 'aa') { const f = rd.scrollTop / rd.scrollHeight; rs = (rs + 1) % 4; keep.set('mr-size', rs); document.documentElement.style.setProperty('--rs', RS[rs] + 'px'); rd.scrollTop = f * rd.scrollHeight; secs.ok = 0; }
+  else if (d.do === 'film') to(CH[st.to].k); else if (d.do === 'behind') to('x-c-' + CH[st.to].k); else if (d.do === 'home') { route(''); film.scrollTop = 0; mark(''); } else if (d.do === 'aa') { const f = rd.scrollTop / rd.scrollHeight; rs = (rs + 1) % 4; keep.set('mr-size', rs); document.documentElement.style.setProperty('--rs', RS[rs] + 'px'); rd.scrollTop = f * rd.scrollHeight; secs.ok = 0; }
 });
 addEventListener('keydown', e => {
   const B = document.body.classList; if (e.key === 'Escape') return B.contains('file') || B.contains('index') || world ? back() : B.contains('read') ? to(CH[st.to].k) : 0;
