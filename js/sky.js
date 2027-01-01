@@ -121,11 +121,15 @@ window.Orrery = function (canvas, calm, map) {
   api.pointer = (x, y) => { mx = x; my = y; };
   api.cut = () => { snap = true; };
   const ll = (la, lo) => { const a = (lo + 180) * D2R, b = (90 - la) * D2R; return new T.Vector3(-Math.cos(a) * Math.sin(b), Math.cos(b), Math.sin(a) * Math.sin(b)); };
-  api.face = (la, lo) => { qFree = false; qT.setFromUnitVectors(ll(la, lo), v1.copy(pos).sub(earth.position).normalize());
+  let fLa = 0, fLo = 0;
+  api.face = (la, lo) => { qFree = false; fLa = la; fLo = lo; qT.setFromUnitVectors(ll(la, lo), v1.copy(pos).sub(earth.position).normalize());
     // keep north up: rotate about the view axis
     const n = new T.Vector3(0, 1, 0).applyQuaternion(qT), f = v1.clone(), a = n.sub(f.clone().multiplyScalar(n.dot(f))).normalize(), b = up.clone().sub(f.clone().multiplyScalar(up.dot(f))).normalize();
     qT.premultiply(new T.Quaternion().setFromAxisAngle(f, Math.atan2(a.clone().cross(b).dot(f), a.dot(b)))); };
-  api.free = () => { qFree = true; };
+  api.free = () => { qFree = true; marsB.rotation.x = 0; };
+  // turn the world in front of the visitor by so many degrees: east under the finger, north always up
+  api.turn = (dx, dy) => { if (api.target === 'mars') { marsB.rotation.y += dx * D2R; marsB.rotation.x = Math.max(-1.2, Math.min(1.2, marsB.rotation.x + dy * D2R)); return; }
+    if (api.target !== 'earth') return; api.face(Math.max(-72, Math.min(72, fLa + dy)), ((fLo - dx + 540) % 360 + 360) % 360 - 180); globe.quaternion.copy(qT); };
   const P = {};
   api.project = (o, off) => { const v = (o === 'earth' ? earth : o === 'mars' ? mars : moon).position.clone(); if (o === 'mid') v.copy(earth.position).add(mars.position).multiplyScalar(.5);
     const r = o === 'mid' ? 0 : (o === 'earth' ? earth : o === 'mars' ? mars : moon).scale.x; const d = v.distanceTo(cam.position); v.project(cam);
