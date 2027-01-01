@@ -16,7 +16,7 @@ const BUILD = (document.currentScript.src.match(/\?.*$/) || [''])[0], got = {}; 
 const entry = id => load('entries' + IK[id].s).then(a => a.find(x => x.id === id)), prose = c => load('book' + c.r).then(a => a.find(x => x.k === c.k).h);
 
 const loom = (cv, o) => SignalLine(cv, { chapters: CH, books: BOOK, ...o });
-const drawRail = loom($('#rail'), { go: i => go(i) });
+const drawRail = loom($('#rail'), { go: i => { learn('line'); go(i); } });
 
 /* ---------- the film ---------- */
 const film = $('#film'), say = $('.say'), TR = `<div class="trip">${[['elena-vazquez', 'Elena Vázquez', 'To know who is speaking.'], ['rachel-iverson', 'Rachel Iverson', 'No one to die on her watch.'], ['kaelin-drake', 'Kaelin Drake', 'Everyone home alive.']].map(p => `<figure><img src="characters/${p[0]}.webp" alt=""><figcaption><strong class="title">${p[1]}</strong>${p[2]}</figcaption></figure>`).join('')}</div>`;
@@ -27,11 +27,11 @@ const OP = [
  { trip: 1, h: () => '' },
  { im: 'hollow-core', h: () => '<h2 class="title">Would you let go of someone you love, if holding on meant feeding the thing that took them?</h2>' }];
 const K = OP.length, unit = () => film.clientHeight * (coarse ? 1 : .85), LAST = K + N - 1;
-$('.cue span').textContent = coarse ? 'Swipe up' : 'Scroll down'; $('.run').innerHTML = '<i></i>'.repeat(K + N);
+$('.cue b').textContent = coarse ? 'Swipe up' : 'Scroll down'; $('.run').innerHTML = '<i></i>'.repeat(K + N);
 const seen = {}, CROP = [[1, 50, 50], [1.5, 28, 42], [1.42, 72, 56], [1.7, 50, 60], [1.55, 36, 64], [1.5, 66, 36]]; CH.forEach(c => c.n2 = seen[c.img] = (seen[c.img] ?? -1) + 1);
 const shot = i => i < K ? OP[i] : { im: CH[i - K].img, c: CROP[CH[i - K].n2 % 6] }, pos = s => s ? `transform-origin:${s[1]}% ${s[2]}%;` : '';
 function dress(el, i) { if (el.dataset.i === String(i)) return; el.dataset.i = i; const s = shot(i); el.className = 'pic' + (s.trip ? ' bare' : ''); el.innerHTML = s.trip ? TR : s.im ? `<img src="images/${s.im}.webp" alt="" style="${pos(s.c)}">` : ''; }
-let P = 0, lastS = -1, rest = 0, lastTop = 0, pull = null, grab = null, swallow = false; let [lo, hi] = $('#reel').children; const ED = $$('.edge'), warm = {};
+let was = -1, shown = '', P = 0, lastS = -1, rest = 0, lastTop = 0, pull = null, grab = null, swallow = false; let [lo, hi] = $('#reel').children; const ED = $$('.edge'), warm = {};
 const intro = () => Math.round(P) < K, cap = s => s ? s[0].toUpperCase() + s.slice(1) : '';
 const ini = n => n.replace(/^(The|A|An) /i, '').split(' ').map(w => w[0]).slice(0, 2).join('').toUpperCase(), ph = (f, n) => f ? `<img src="characters/${f}-face.webp" alt="" loading="lazy">` : esc(ini(n));
 // the people in this chapter: those who stay slide along, the rest come and go
@@ -46,7 +46,8 @@ function cast(c) {
   castNow.forEach((b, k) => { if (!used.has(k)) { castNow.delete(k); b.style.transitionDelay = '0ms'; b.style.opacity = 0; b.style.transform += ' scale(.6)'; b.style.pointerEvents = 'none'; setTimeout(() => b.remove(), 500); } });
 }
 function caption(cur) {
-  const a = cur < K, c = a ? CH[0] : CH[cur - K]; st.to = c.i; film.classList.toggle('intro', a); document.body.classList.toggle('opening', a); film.classList.toggle('bare', !!(a && OP[cur].trip)); say.classList.toggle('tell', a && cur > 0);
+  unhint(); if (cur >= K && was >= K && cur !== was) learn('move'); was = cur; $('.way [data-step="-1"]').disabled = !cur; $('.way [data-step="1"]').disabled = cur === LAST;
+  const a = cur < K, c = a ? CH[0] : CH[cur - K]; st.to = c.i; film.classList.toggle('intro', a); film.classList.toggle('first', !cur); document.body.classList.toggle('opening', a); film.classList.toggle('bare', !!(a && OP[cur].trip)); say.classList.toggle('tell', a && cur > 0);
   say.innerHTML = a ? OP[cur].h() : `<h2 class="title" style="font-stretch:${stretch(c.v)}%">${esc(c.t)}</h2><p>${esc(c.date)}<br>${esc(c.who)}, ${esc(c.where)}</p><div class="do"><button class="go" data-to="read-${c.k}">Read</button><button class="alt" data-to="x-c-${c.k}">Behind the chapter</button></div>`;
   cast(a ? null : c); sky.noise = c.dark ? 1 : 0; const r = $('#rail'); r.setAttribute('aria-valuenow', c.i); r.setAttribute('aria-valuetext', `${c.t}, ${c.date}`);
 }
@@ -63,12 +64,30 @@ function reel(now, dt) {
   const a = Math.min(Math.floor(P), LAST - 1), fr = P - a, cur = Math.round(P); if (hi.dataset.i === String(a) || lo.dataset.i === String(a + 1)) [lo, hi] = [hi, lo]; dress(lo, a); dress(hi, a + 1); lo.style.zIndex = 0; hi.style.zIndex = 1;
   for (const k of [a + 2, a + 3, a - 1]) if (k >= 0 && k <= LAST) { const s = shot(k).im; if (s && !warm[s]) (warm[s] = new Image()).src = `images/${s}.webp`; }
   const H = film.clientHeight, y = H * sky.seat()[1]; let q = clamp((fr - .12) / .8, 0, 1); q = q * q * (3 - 2 * q); const t1 = (1 - q) * y, b1 = (1 - q) * (H - y);
-  lo.style.clipPath = 'none'; hi.style.clipPath = `inset(${t1}px 0 ${b1}px 0)`; hi.style.visibility = q > 0 ? 'visible' : 'hidden';
+  lo.style.clipPath = 'none'; lo.style.visibility = 'visible'; hi.style.clipPath = `inset(${t1}px 0 ${b1}px 0)`; hi.style.visibility = q > 0 ? 'visible' : 'hidden';
   const zoom = (el, i, v) => { const im = el.firstElementChild; if (im && im.tagName === 'IMG') im.style.transform = `scale(${(shot(i).c ? shot(i).c[0] : 1) * v})`; }; zoom(lo, a, 1.05 - .03 * q); zoom(hi, a + 1, 1.2 - .15 * q);
   ED.forEach((e, i) => { e.style.opacity = q > 0 && q < 1 ? 1 : 0; e.style.top = (i ? H - b1 : t1) + 'px'; });
   if (cur !== lastS) { lastS = cur; caption(cur); } if (P === want && now - rest > 500) mark(cur < K ? '' : CH[cur - K].k);
   $('#sky').style.opacity = film.classList.contains('intro') ? 0 : 1;
 }
+
+/* ---------- the hints: one line, one place, one thing at a time; each goes for good once it has been done ---------- */
+const TAP = coarse ? 'Tap' : 'Click', HINT = {
+ move: coarse ? 'Swipe up for the next chapter, down to go back.' : 'Scroll down for the next chapter, up to go back. The arrow keys work too.',
+ faces: TAP + ' a face to see who they are.', worlds: TAP + ' Earth or Mars to see the places there.', line: 'Drag along the line to reach any chapter.',
+ read: 'Scroll to read. The next chapter follows.', world: 'Choose a place. Back returns to the story.', file: 'Anything in blue opens. Back brings you back.' };
+const hintEl = $('#hint'); let told = keep.get('mr-hints') || {}, hinting = '', hintAt = 0, hintWait = 0;
+const learn = k => { if (told[k] === 9) return; told[k] = 9; keep.set('mr-hints', told); if (hinting === k) unhint(); };
+function unhint() { hintWait = 0; if (!hinting) return; if (told[hinting] !== 9 && performance.now() - hintAt > 1800) { told[hinting] = (told[hinting] || 0) + 1; keep.set('mr-hints', told); } hinting = ''; delete document.body.dataset.hint; hintEl.classList.remove('on'); }
+function hint(k) { hinting = k; hintAt = performance.now(); document.body.dataset.hint = k; $('span', hintEl).textContent = HINT[k]; hintEl.classList.add('on'); }
+// once a moment: is there something to show here that this visitor has not done yet?
+setInterval(() => {
+  const B = document.body.classList, now = performance.now(), on = B.contains('index') ? '' : B.contains('file') ? 'file' : B.contains('read') ? 'read' : world ? 'world' : intro() ? '' : 'film';
+  if (hinting && (on !== 'film' ? hinting !== on : 'read world file'.includes(hinting))) unhint(); if (!on || document.hidden) return;
+  if (hinting) { if (on !== 'film' && (now - hintAt > 8000 || on === 'read' && now - hintAt > 2500 && rd.scrollTop > innerHeight * .4)) learn(hinting); return; }
+  const k = on !== 'film' ? (told[on] ? '' : on) : Math.abs(P - Math.round(P)) > .001 ? '' : ['move', 'faces', 'worlds', 'line'].filter(k => (told[k] || 0) < 2 && (k !== 'faces' || $('.cast button:enabled'))).sort((a, b) => (told[a] || 0) - (told[b] || 0))[0];
+  if (!k || shown === st.to + on + k) return; if (!hintWait) { hintWait = now; return; } if (now - hintWait > 900) { hintWait = 0; if (on === 'film') shown = st.to + on + k; hint(k); }
+}, 250);
 
 /* ---------- reading: one unbroken page from the first line to the last ---------- */
 const rd = $('#read'), rb = $('#rb'); let secs = [], adding = false, rTop = 0, rs = clamp(keep.get('mr-size') ?? 1, 0, 3); const RS = innerWidth < 600 ? [17, 19, 21.5, 24.5] : [18.5, 21, 24, 27.5]; document.documentElement.style.setProperty('--rs', RS[rs] + 'px');
@@ -120,9 +139,9 @@ const index = $('#index'), ls = $('.ls'), find = $('#find'), of = (...k) => IX.f
 const row = (e, f) => `<button data-to="x-${e.id}">${f ? `<span class="f">${ph(e.p, e.t)}</span>` : ''}<span>${esc(e.t)}${e.l ? `<small>${esc(cap(e.l))}</small>` : ''}</span></button>`, c3 = (a, f) => `<div class="c3">${a.map(e => row(e, f)).join('')}</div>`;
 const LEAD = 'elena-vazquez kaelin-drake rachel-iverson aurk dora-mavridou daniel-rocha soria-vazquez'.split(' ').map(s => IK['p-' + s]), picBtn = e => `<button data-to="x-${e.id}"><img src="${e.p ? `characters/${e.p}` : `images/${e.im}`}.webp" alt="" loading="lazy"><span>${esc(e.t)}</span></button>`;
 const scene = c => `<span class="t-strip">${c.s.map(s => `<i class="is-${s[1]}" style="flex-grow:${s[0]}" title="${esc(s[2])}"></i>`).join('')}</span>`, mean = b => { const L = CH.filter(c => c.b === b); return L.reduce((n, c) => n + +c.p, 0) / L.length; }, pick = (...ids) => c3(ids.map(i => IK[i]).filter(Boolean));
-const onward = () => { const r = keep.get('mr-read'), c = r && BY[r.k]; return c ? `<button class="go on" data-to="read-${c.k}">Continue reading ${esc(c.t)}</button>` : ''; };
+const onward = () => { const r = keep.get('mr-read'), c = r && BY[r.k]; return c ? `<button class="go on" data-to="read-${c.k}">Continue reading ${esc(c.t)}</button>` : ''; }, around = '<button class="alt on" data-do="hints">Show me how to get around</button>';
 const GR = {
- Chapters: () => onward() + pick('overview', 'people-by-chapter', 'places-by-chapter', 'book1', 'book2', 'book3') + [1, 2, 3].map(b => { let act = ''; const L = CH.filter(c => c.b === b), m = mean(b); return `<div class="bk"><h3>${BOOK[b]}</h3><span>How strongly it pulls: ${m.toFixed(2)} of 5</span></div><div class="mr-progress__track"><div class="mr-progress__fill" style="width:${m * 20}%"></div></div>` + L.reduce((h, c) => { if (c.act !== act) { h += (act ? '</div>' : '') + `<h4>${/logue/.test(c.act) ? '' : esc(c.act)}</h4><div class="c3">`; act = c.act; } return h + `<button data-to="${c.k}"><span class="f">${ph((c.f.find(p => c.who.startsWith(p[0].split(' ')[0])) || c.f[0] || [])[2], c.who)}</span><span class="ch">${esc(c.t)}<small>${esc(c.date)}. ${esc(c.where)}</small>${scene(c)}</span><span class="pull" title="How strongly the chapter pulls, out of 5">${c.p}</span></button>`; }, '') + '</div>'; }).join(''),
+ Chapters: () => `<div class="do">${onward()}${around}</div>` + pick('overview', 'people-by-chapter', 'places-by-chapter', 'book1', 'book2', 'book3') + [1, 2, 3].map(b => { let act = ''; const L = CH.filter(c => c.b === b), m = mean(b); return `<div class="bk"><h3>${BOOK[b]}</h3><span>How strongly it pulls: ${m.toFixed(2)} of 5</span></div><div class="mr-progress__track"><div class="mr-progress__fill" style="width:${m * 20}%"></div></div>` + L.reduce((h, c) => { if (c.act !== act) { h += (act ? '</div>' : '') + `<h4>${/logue/.test(c.act) ? '' : esc(c.act)}</h4><div class="c3">`; act = c.act; } return h + `<button data-to="${c.k}"><span class="f">${ph((c.f.find(p => c.who.startsWith(p[0].split(' ')[0])) || c.f[0] || [])[2], c.who)}</span><span class="ch">${esc(c.t)}<small>${esc(c.date)}. ${esc(c.where)}</small>${scene(c)}</span><span class="pull" title="How strongly the chapter pulls, out of 5">${c.p}</span></button>`; }, '') + '</div>'; }).join(''),
  People: () => `<div class="big">${LEAD.map(picBtn).join('')}</div>${pick('cast-overview', 'people-by-chapter', 'who-knows-what')}<h3>Everyone else</h3>${c3(az(of('person').filter(e => !LEAD.includes(e))), 1)}<h3>Faces along the way</h3>${c3(az(of('face')))}<h3>Crowds</h3>${c3(az(of('crowd')))}`,
  Places: () => `<div class="big w">${of('place').map(picBtn).join('')}</div>${pick('world', 'places-by-chapter')}<h3>Rooms and streets</h3>${c3(az(of('room', 'state')))}`,
  'The world': () => `<h3>Before you read</h3>${pick('before-you-read')}<h3>What is true</h3>${c3(of('story').filter(e => e.id !== 'before-you-read'))}${pick('who-knows-what', 'world')}<h3>How people live</h3>${pick('life-overview')}${c3(of('life'))}`,
@@ -143,7 +162,7 @@ find.addEventListener('input', () => { const q = find.value.trim(), f = fold(q),
 /* ---------- Earth and Mars up close ---------- */
 const globe = $('#globe'), dock = $('.dock'), PL = [['new-york', 40.7, -74], ['vila-verde', -23.5, -46.4], ['veracruz', 19.2, -96.1], ['athens-and-piraeus', 37.9, 23.6], ['the-gulf-crescent-and-the-mediterranean', 25.2, 55.3], ['the-baikal-complex', 53.5, 108], ['xinwei', 22.6, 113.4], ['singapore', 1.3, 103.8], ['the-reef-coast', -18.3, 146], ['sydney', -33.9, 151.2]].map(p => [IK['w-' + p[0]], p[1], p[2]]);
 $('#pins').innerHTML = PL.map(p => `<button class="pin" data-to="x-${p[0].id}">${esc(p[0].t.replace(' and the Mediterranean', '').replace(' Complex', ''))}</button>`).join(''); const WO = { earth: ['Earth', 'A hot, flooded world in two halves.', PL.map(p => p[0]).concat(['w-the-orbital-ring', 'w-the-rockaways', 'w-luna-haven', 'w-the-ship'].map(i => IK[i]))], mars: ['Mars', 'A small station under the dust, and older rock beneath it.', ['w-cobalt-basin-station', 'w-the-preserve', 'w-the-chorus'].map(i => IK[i])] }; let world = null;
-function showWorld(w) { world = w; globe.hidden = !w; document.body.classList.toggle('globe', !!w); film.style.visibility = $('#reel').style.visibility = w ? 'hidden' : ''; sky.mode = w ? 'worlds' : 'system'; sky.over = !w; sky.cut(); sky.target = w; sky.shift = w ? (innerWidth > 800 ? .2 : .3) : 0; if (!w) return sky.free(); $('#sky').style.opacity = 1; $('#pins').hidden = w !== 'earth'; w === 'earth' ? sky.face(14, -50) : sky.free(); const o = WO[w]; dock.innerHTML = `<h2 class="title">${o[0]}</h2><p>${o[1]}</p><ul>${o[2].filter(Boolean).map(e => `<li><button data-to="x-${e.id}">${esc(e.t)}<small>${esc(cap(e.l))}</small></button></li>`).join('')}</ul>`; }
+function showWorld(w) { world = w; globe.hidden = !w; document.body.classList.toggle('globe', !!w); film.style.visibility = $('#reel').style.visibility = w ? 'hidden' : ''; sky.mode = w ? 'worlds' : 'system'; sky.over = !w; sky.cut(); sky.target = w; sky.shift = w ? (innerWidth > 800 && innerWidth / innerHeight > .9 ? .2 : .3) : 0; if (!w) return sky.free(); $('#sky').style.opacity = 1; $('#pins').hidden = w !== 'earth'; w === 'earth' ? sky.face(14, -50) : sky.free(); const o = WO[w]; dock.innerHTML = `<h2 class="title">${o[0]}</h2><p>${o[1]}</p><ul>${o[2].filter(Boolean).map(e => `<li><button data-to="x-${e.id}">${esc(e.t)}<small>${esc(cap(e.l))}</small></button></li>`).join('')}</ul>`; }
 
 /* ---------- where you are ---------- */
 let here = '', trail = [];
@@ -160,12 +179,12 @@ function route(h, q) {
 }
 addEventListener('popstate', () => { const h = location.hash.slice(1); trail.pop(); here = h; route(h); });
 document.addEventListener('click', e => {
-  const a = e.target.closest('a[href^="#"]'), b = e.target.closest('button'); if (a) { e.preventDefault(); return to(a.getAttribute('href').slice(1)); } if (!b) return; const d = b.dataset;
-  if (d.to) to(d.to); else if (d.read) { trail.push(here); here = 'read-' + d.read; route(here, d.q); } else if (d.g) { find.value = ''; group(d.g); index.scrollTop = Math.min(index.scrollTop, $('.gr').offsetTop - 60); } else if ('next' in d) film.scrollTop = (Math.round(P) + 1) * unit();
+  const a = e.target.closest('a[href^="#"]'), b = e.target.closest('button'); if (a) { e.preventDefault(); return to(a.getAttribute('href').slice(1)); } if (!b) return; const d = b.dataset; if (b.classList.contains('wl')) learn('worlds'); if (b.closest('.cast')) learn('faces');
+  if (d.to) to(d.to); else if (d.read) { trail.push(here); here = 'read-' + d.read; route(here, d.q); } else if (d.g) { find.value = ''; group(d.g); index.scrollTop = Math.min(index.scrollTop, $('.gr').offsetTop - 60); } else if (d.step) film.scrollTop = clamp(Math.round(P) + +d.step, 0, LAST) * unit();
   else if (d.sec) document.getElementById(d.sec).scrollIntoView({ behavior: calm ? 'auto' : 'smooth' });
   else if ('copy' in d) { const t = $('p', b.closest('figure')).textContent, ok = s => { b.textContent = s; setTimeout(() => b.textContent = 'Copy', 1600); }; try { navigator.clipboard.writeText(t).then(() => ok('Copied'), () => ok('Select the text to copy it')); } catch { ok('Select the text to copy it'); } } else if ('all' in d) { b.textContent = b.closest('figure').classList.toggle('open') ? 'Show less' : 'Show all'; }
   else if (b.id === 'contents') to('contents'); else if (b.id === 'back') back();
-  else if (d.do === 'film') to(CH[st.to].k); else if (d.do === 'behind') to('x-c-' + CH[st.to].k); else if (d.do === 'home') { route(''); film.scrollTop = 0; mark(''); } else if (d.do === 'aa') { const f = rd.scrollTop / rd.scrollHeight; rs = (rs + 1) % 4; keep.set('mr-size', rs); document.documentElement.style.setProperty('--rs', RS[rs] + 'px'); rd.scrollTop = f * rd.scrollHeight; secs.ok = 0; }
+  else if (d.do === 'film') to(CH[st.to].k); else if (d.do === 'hints') { told = {}; shown = ''; keep.set('mr-hints', told); to(CH[st.to].k); } else if (d.do === 'behind') to('x-c-' + CH[st.to].k); else if (d.do === 'home') { route(''); film.scrollTop = 0; mark(''); } else if (d.do === 'aa') { const f = rd.scrollTop / rd.scrollHeight; rs = (rs + 1) % 4; keep.set('mr-size', rs); document.documentElement.style.setProperty('--rs', RS[rs] + 'px'); rd.scrollTop = f * rd.scrollHeight; secs.ok = 0; }
 });
 addEventListener('keydown', e => {
   const B = document.body.classList; if (e.key === 'Escape') return B.contains('file') || B.contains('index') || world ? back() : B.contains('read') ? to(CH[st.to].k) : 0;
@@ -182,7 +201,7 @@ function tick(now) {
   if (B.contains('file')) { if (drawMini) drawMini(t, st.to, lit); if (!B.contains('read')) return; } if (B.contains('index')) return; if (B.contains('read')) return B.contains('file') ? 0 : readTick(now);
   if (world) { sky.frame(now); if (world === 'earth') $$('.pin').forEach((el, i) => { const q = sky.spot(PL[i][1], PL[i][2]); el.style.transform = `translate(${q.x}px,${q.y}px) translateY(-50%)`; el.style.opacity = q.on ? 1 : 0; el.style.pointerEvents = q.on ? '' : 'none'; }); return; }
   reel(now, dt); st.f += (st.to - st.f) * (calm ? 1 : 1 - Math.exp(-dt * 8)); drawRail(t, st.f); const goal = CH[st.to].ms; sky.ms = calm ? goal : glide(sky.ms, goal, dt); sky.frame(now);
-  const e = sky.project('earth'), m = sky.project('mars'), g = sky.project('mid'), c = CH[st.to]; put($('#le'), e.x, e.y + e.r + 15); put($('#lm'), m.x, m.y + m.r + 15);
+  const e = sky.project('earth'), m = sky.project('mars'), g = sky.project('mid'), c = CH[st.to]; put($('#le'), e.x, e.y + e.r + 15); put($('#lm'), m.x, m.y + m.r + 15); $('#le').style.setProperty('--r', e.r + 'px'); $('#lm').style.setProperty('--r', m.r + 'px');
   const ax = m.x - e.x, ay = m.y - e.y, L = Math.hypot(ax, ay) || 1, sg = ax >= 0 ? 1 : -1; $('#delay').textContent = c.dark && sky.delay > 21 ? 'No signal' : sky.delay.toFixed(1) + ' min'; { const near = clamp((150 - L) / 90, 0, 1), o = 24 + near * (e.r + 16); put($('#delay'), g.x + (near ? -near * 46 : ay / L * 24 * sg), g.y - Math.abs(ax) / L * o - 2 - near * 8); }
 }
 if (calm) setInterval(() => tick(performance.now()), 120);
