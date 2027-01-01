@@ -163,7 +163,7 @@ window.Orrery = function (canvas, calm, map) {
       earth.scale.setScalar(tall ? 1.3 : 1.9); mars.scale.setScalar(tall ? 1 : 1.35); moon.scale.setScalar(tall ? .45 : .5);
       L.set(-.75, .32, .55).normalize(); [earthM, airM, moonM, marsM].forEach(m => m.uniforms.L.value.copy(L));
       const g = api.target && { earth, mars, moon }[api.target];
-      if (g) { const r = g.scale.x; wantL.copy(g.position); wantP.copy(g.position).add(new T.Vector3(.12 + px * .1, .12 + py * .08, 1).normalize().multiplyScalar(r * (tall ? 7.2 : 4.1))); }
+      if (g) { const r = g.scale.x; wantL.copy(g.position); wantP.copy(g.position).add(new T.Vector3(.12 + px * .1, .12 + py * .08, 1).normalize().multiplyScalar(r * (tall ? 7.2 : 4.1 * Math.max(1, 1.56 / cam.aspect)))); }
       else { wantP.set(px * .5, .3 + py * .3, tall ? 15 : 12.4); wantL.set(0, 0, -.6); }
     }
     pos.lerp(wantP, k); look.lerp(wantL, k); sh += (api.shift - sh) * k; if (sys) sh = 0; cam.position.copy(pos); cam.up.copy(up); cam.lookAt(look);
