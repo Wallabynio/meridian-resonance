@@ -3,7 +3,7 @@
 // "worlds": the three worlds side by side, to fly to.
 window.Orrery = function (canvas, calm, map) {
   const T = THREE, D2R = Math.PI / 180;
-  const ren = new T.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
+  let ren; try { ren = new T.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' }); } catch { ren = flat(); }
   ren.setClearColor(0x000000, 1);
   const scene = new T.Scene(), cam = new T.PerspectiveCamera(34, 1, 0.05, 900);
   const AZ = new T.Color('#2FA3E6'), RO = new T.Color('#F0505E');
@@ -172,4 +172,30 @@ window.Orrery = function (canvas, calm, map) {
   api.seat = () => H < 500 ? [.7, .36] : W < 700 || W / H < .9 ? [.5, .245] : [.6, .275];   // where the Sun sits on the screen
   api.size(); addEventListener('resize', api.size); globe.rotation.set(.1, 2.6, 0); api.frame = frame; api.clock = () => clock;
   return api;
+  // A device without 3D graphics gets the same sky, drawn flat: the same places, the same distances, the same coasts.
+  function flat() {
+    const x = canvas.getContext('2d'), disc = document.createElement('canvas'), dx = disc.getContext('2d'), im = new Image(); let map_ = null, bare = 0;
+    im.onload = () => { const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d'); g.drawImage(im, 0, 0); map_ = { w: c.width, h: c.height, d: g.getImageData(0, 0, c.width, c.height).data }; }; im.src = map;
+    const ball = (p, L, a, b) => { const l = L.clone().applyQuaternion(cam.quaternion.clone().invert()), g = x.createRadialGradient(p.x + l.x * p.r * .55, p.y - l.y * p.r * .55, 0, p.x, p.y, p.r * 1.25); g.addColorStop(0, a); g.addColorStop(.62, b); g.addColorStop(1, '#050507'); x.fillStyle = g; x.beginPath(); x.arc(p.x, p.y, p.r, 0, 7); x.fill(); };
+    const coasts = (p, L) => { const D = p.r > 90 ? 320 : 130; if (disc.width !== D) disc.width = disc.height = D; const o = dx.createImageData(D, D), n = new T.Vector3(), q = cam.quaternion, qi = globe.quaternion.clone().invert();
+      for (let j = 0; j < D; j++) for (let i = 0; i < D; i++) { const u = (i + .5) / D * 2 - 1, v = 1 - (j + .5) / D * 2, r2 = u * u + v * v; if (r2 > 1) continue;
+        n.set(u, v, Math.sqrt(1 - r2)).applyQuaternion(q); const lit = .1 + .95 * Math.max(0, n.dot(L)); n.applyQuaternion(qi);
+        const tx = Math.min(map_.w - 1, ((Math.atan2(n.z, -n.x) / 6.28319 + 1) % 1) * map_.w | 0), ty = Math.min(map_.h - 1, Math.acos(Math.max(-1, Math.min(1, n.y))) / 3.14159 * map_.h | 0), land = map_.d[(ty * map_.w + tx) * 4] > 110, k = (j * D + i) * 4;
+        o.data[k] = (land ? 96 : 16) * lit + 30 * r2 * r2 * lit; o.data[k + 1] = (land ? 112 : 78) * lit + 60 * r2 * r2 * lit; o.data[k + 2] = (land ? 74 : 138) * lit + 90 * r2 * r2 * lit; o.data[k + 3] = 255 * Math.min(1, (1 - r2) * 24); }
+      dx.putImageData(o, 0, 0); x.imageSmoothingEnabled = true; x.drawImage(disc, p.x - p.r, p.y - p.r, p.r * 2, p.r * 2); };
+    const way = { e: null, m: null }, v = new T.Vector3();
+    return { setClearColor() {}, setClearAlpha(a) { bare = a; }, setPixelRatio(d) { this.d = d; }, setSize(w, h) { canvas.width = w * this.d; canvas.height = h * this.d; },
+      render() {
+        x.setTransform(this.d, 0, 0, this.d, 0, 0); x.clearRect(0, 0, W, H); if (bare) { x.fillStyle = '#000'; x.fillRect(0, 0, W, H); }
+        if (api.mode === 'system') {
+          for (const k of ['e', 'm']) { way[k] ||= path(k); x.beginPath(); way[k].forEach((p, i) => { v.copy(p).project(cam); x[i ? 'lineTo' : 'moveTo']((v.x * .5 + .5) * W, (-v.y * .5 + .5) * H); }); x.strokeStyle = k === 'e' ? 'rgba(77,176,230,.5)' : 'rgba(236,122,132,.5)'; x.lineWidth = 1; x.stroke(); }
+          v.set(0, 0, 0).project(cam); const sx = (v.x * .5 + .5) * W, sy = (-v.y * .5 + .5) * H, g = x.createRadialGradient(sx, sy, 0, sx, sy, 22); g.addColorStop(0, 'rgba(255,240,214,.9)'); g.addColorStop(.2, 'rgba(255,226,180,.35)'); g.addColorStop(1, 'rgba(255,220,170,0)'); x.fillStyle = g; x.fillRect(sx - 22, sy - 22, 44, 44);
+          const e = api.project('earth'), m = api.project('mars'), len = Math.hypot(m.x - e.x, m.y - e.y) || 1, ux = (m.x - e.x) / len, uy = (m.y - e.y) / len, from = e.r * 1.35, to = len - m.r * 1.3;
+          if (to > from) { const at = clock * .12 % 1, l = x.createLinearGradient(e.x, e.y, m.x, m.y); l.addColorStop(0, '#3FA8E0'); l.addColorStop(.5, '#fff'); l.addColorStop(1, '#E8737D'); x.strokeStyle = l; x.lineWidth = 1.5; x.globalAlpha = 1 - .8 * noise; x.beginPath();
+            for (let s = from; s <= to; s += 1.5) { const a = (s - from) / (to - from), w = Math.exp(-((((a - at) * (to - from)) / 13) ** 2)) * Math.sin(s * .9) * 8; x.lineTo(e.x + ux * s - uy * w, e.y + uy * s + ux * w); } x.stroke(); x.globalAlpha = 1; }
+        }
+        const all = [['earth', earth, earthM], ['mars', mars, marsM], ['moon', moon, moonM]].filter(o => o[1].visible).map(o => [...o, api.project(o[0])]).sort((a, b) => b[3].z - a[3].z);
+        for (const [n, , mt, p] of all) { const L = mt.uniforms.L.value; n === 'earth' ? (map_ ? coasts(p, L) : ball(p, L, '#4c9ad0', '#123a63')) : n === 'mars' ? ball(p, L, '#d8744a', '#7c3320') : ball(p, L, '#c9c9cf', '#6a6a72'); }
+      } };
+  }
 };
