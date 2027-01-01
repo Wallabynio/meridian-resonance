@@ -21,11 +21,11 @@ const drawRail = loom($('#rail'), { go: i => go(i) });
 /* ---------- the film ---------- */
 const film = $('#film'), say = $('.say'), TR = `<div class="trip">${[['elena-vazquez', 'Elena Vázquez', 'To know who is speaking.'], ['rachel-iverson', 'Rachel Iverson', 'No one to die on her watch.'], ['kaelin-drake', 'Kaelin Drake', 'Everyone home alive.']].map(p => `<figure><img src="characters/${p[0]}.webp" alt=""><figcaption><strong class="title">${p[1]}</strong>${p[2]}</figcaption></figure>`).join('')}</div>`;
 const OP = [
- { h: () => '<h1 class="title" style="font-stretch:122%">Meridian Resonance</h1><p>A hard science-fiction trilogy by Istvan Bakos.</p>' },
- { im: 'the-seam', h: () => '<h2 class="title" style="font-stretch:72%;max-width:16ch">In 2095, warnings from Mars start saving lives on Earth.</h2>' },
- { im: 'lunar-chamber-echoes', h: () => '<h2 class="title" style="font-weight:260;letter-spacing:-.035em;max-width:17ch">They speak in the voice of Elena Vázquez’s dead sister.</h2>' },
+ { im: 'earth-from-orbit', h: () => '<h1 class="title" style="font-stretch:122%">Meridian Resonance</h1><p>A hard science-fiction trilogy by Istvan Bakos.</p>' },
+ { im: 'the-seam', h: () => '<h2 class="title">In 2095, warnings from Mars start saving lives on Earth.</h2>' },
+ { im: 'lunar-chamber-echoes', h: () => '<h2 class="title">They speak in the voice of Elena Vázquez’s dead sister.</h2>' },
  { trip: 1, h: () => '' },
- { im: 'hollow-core', q: 1, h: () => '<h2 class="title" style="font-stretch:74%">Would you let go of someone you love, if holding on meant feeding the thing that took them?</h2>' }];
+ { im: 'hollow-core', h: () => '<h2 class="title">Would you let go of someone you love, if holding on meant feeding the thing that took them?</h2>' }];
 const K = OP.length, unit = () => film.clientHeight * (coarse ? 1 : .85), LAST = K + N - 1;
 $('.cue span').textContent = coarse ? 'Swipe up' : 'Scroll down'; $('.run').innerHTML = '<i></i>'.repeat(K + N);
 const seen = {}, CROP = [[1, 50, 50], [1.5, 28, 42], [1.42, 72, 56], [1.7, 50, 60], [1.55, 36, 64], [1.5, 66, 36]]; CH.forEach(c => c.n2 = seen[c.img] = (seen[c.img] ?? -1) + 1);
@@ -46,7 +46,7 @@ function cast(c) {
   castNow.forEach((b, k) => { if (!used.has(k)) { castNow.delete(k); b.style.transitionDelay = '0ms'; b.style.opacity = 0; b.style.transform += ' scale(.6)'; b.style.pointerEvents = 'none'; setTimeout(() => b.remove(), 500); } });
 }
 function caption(cur) {
-  const a = cur < K, c = a ? CH[0] : CH[cur - K]; st.to = c.i; film.classList.toggle('intro', a); document.body.classList.toggle('opening', a); film.classList.toggle('bare', !!(a && OP[cur].trip)); film.classList.toggle('ask', !!(a && OP[cur].q)); say.classList.toggle('q', !!(a && OP[cur].q));
+  const a = cur < K, c = a ? CH[0] : CH[cur - K]; st.to = c.i; film.classList.toggle('intro', a); document.body.classList.toggle('opening', a); film.classList.toggle('bare', !!(a && OP[cur].trip)); say.classList.toggle('tell', a && cur > 0);
   say.innerHTML = a ? OP[cur].h() : `<h2 class="title" style="font-stretch:${stretch(c.v)}%">${esc(c.t)}</h2><p>${esc(c.date)}<br>${esc(c.who)}, ${esc(c.where)}</p><div class="do"><button class="go" data-to="read-${c.k}">Read</button><button class="alt" data-to="x-c-${c.k}">Behind the chapter</button></div>`;
   cast(a ? null : c); sky.noise = c.dark ? 1 : 0; const r = $('#rail'); r.setAttribute('aria-valuenow', c.i); r.setAttribute('aria-valuetext', `${c.t}, ${c.date}`);
 }
@@ -67,7 +67,7 @@ function reel(now, dt) {
   const zoom = (el, i, v) => { const im = el.firstElementChild; if (im && im.tagName === 'IMG') im.style.transform = `scale(${(shot(i).c ? shot(i).c[0] : 1) * v})`; }; zoom(lo, a, 1.05 - .03 * q); zoom(hi, a + 1, 1.2 - .15 * q);
   ED.forEach((e, i) => { e.style.opacity = q > 0 && q < 1 ? 1 : 0; e.style.top = (i ? H - b1 : t1) + 'px'; });
   if (cur !== lastS) { lastS = cur; caption(cur); } if (P === want && now - rest > 500) mark(cur < K ? '' : CH[cur - K].k);
-  $('#sky').style.opacity = film.classList.contains('bare') || film.classList.contains('pure') || film.classList.contains('ask') ? 0 : 1;
+  $('#sky').style.opacity = film.classList.contains('intro') ? 0 : 1;
 }
 
 /* ---------- reading: one unbroken page from the first line to the last ---------- */
@@ -164,7 +164,7 @@ document.addEventListener('click', e => {
   if (d.to) to(d.to); else if (d.read) { trail.push(here); here = 'read-' + d.read; route(here, d.q); } else if (d.g) { find.value = ''; group(d.g); index.scrollTop = Math.min(index.scrollTop, $('.gr').offsetTop - 60); } else if ('next' in d) film.scrollTop = (Math.round(P) + 1) * unit();
   else if (d.sec) document.getElementById(d.sec).scrollIntoView({ behavior: calm ? 'auto' : 'smooth' });
   else if ('copy' in d) { const t = $('p', b.closest('figure')).textContent, ok = s => { b.textContent = s; setTimeout(() => b.textContent = 'Copy', 1600); }; try { navigator.clipboard.writeText(t).then(() => ok('Copied'), () => ok('Select the text to copy it')); } catch { ok('Select the text to copy it'); } } else if ('all' in d) { b.textContent = b.closest('figure').classList.toggle('open') ? 'Show less' : 'Show all'; }
-  else if (b.id === 'contents') to('contents'); else if (b.id === 'back') back(); else if (b.id === 'clear') { const p = film.classList.toggle('pure'); b.setAttribute('aria-pressed', p); b.textContent = p ? 'Bring back the sky' : 'Just the picture'; }
+  else if (b.id === 'contents') to('contents'); else if (b.id === 'back') back();
   else if (d.do === 'film') to(CH[st.to].k); else if (d.do === 'behind') to('x-c-' + CH[st.to].k); else if (d.do === 'home') { route(''); film.scrollTop = 0; mark(''); } else if (d.do === 'aa') { const f = rd.scrollTop / rd.scrollHeight; rs = (rs + 1) % 4; keep.set('mr-size', rs); document.documentElement.style.setProperty('--rs', RS[rs] + 'px'); rd.scrollTop = f * rd.scrollHeight; secs.ok = 0; }
 });
 addEventListener('keydown', e => {
