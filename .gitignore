@@ -1,6 +1,2 @@
-# macOS / OneDrive metadata — never part of the site.
 .DS_Store
-._*
-.Spotlight-V100
-.Trashes
-desktop.ini
+__pycache__/
