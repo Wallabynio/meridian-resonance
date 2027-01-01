@@ -118,7 +118,7 @@ window.Orrery = function (canvas, calm, map) {
   const api = { mode: 'system', ms: 3944678400000, noise: 0, target: null, shift: 0, over: false };
   let W = 1, H = 1, last = 0, clock = 0, q = 1, slow = 0, seenF = 0;
   const pos = new T.Vector3(0, 1, 12), look = new T.Vector3(), up = new T.Vector3(0, 1, 0), qT = new T.Quaternion(), v1 = new T.Vector3();
-  let sh = 0, noise = 0, snap = true, qFree = true, px = 0, py = 0, mx = 0, my = 0;
+  let fitted = null, sh = 0, noise = 0, snap = true, qFree = true, px = 0, py = 0, mx = 0, my = 0;
   api.size = () => { W = canvas.clientWidth || 1; H = canvas.clientHeight || 1; const d = Math.min(devicePixelRatio || 1, 1.75) * q; ren.setPixelRatio(d); ren.setSize(W, H, false); cam.aspect = W / H; beamM.uniforms.px.value = d * (W < 700 || H < 500 ? .6 : .72); };
   api.pointer = (x, y) => { mx = x; my = y; };
   api.cut = () => { snap = true; };
@@ -145,10 +145,9 @@ window.Orrery = function (canvas, calm, map) {
     [oe, om, marks, beam, sun].forEach(o => o.visible = sys); ren.setClearAlpha(api.over ? 0 : 1); stars.forEach(s => s.visible = !api.over); sun.material.opacity = .62 + .38 * noise; oe.material.uniforms.lo.value = om.material.uniforms.lo.value = .4 + .25 * noise; earth.visible = sys || !api.target || api.target === 'earth'; mars.visible = sys || !api.target || api.target === 'mars'; moon.visible = sys || !api.target || api.target === 'moon'; ring.visible = true;
     px += (mx - px) * Math.min(1, dt * 3); py += (my - py) * Math.min(1, dt * 3);
     if (sys) {                                   // one fixed camera over the whole system: only the planets move
-      const tall = W < 700 || W / H < .9, low = H < 500;
-      const el = (tall ? 41 : 25) * D2R, half = tall ? .93 : low ? .4 : Math.min(.56, 1.02 * H / W), dist = 12.9 / (hf * half);
+      const el = fitted ? fitted.el : tilt(), dist = far();
       wantP.set(0, Math.sin(el) * dist, Math.cos(el) * dist); wantL.set(0, 0, 0);
-      const e = place('e', api.ms).multiplyScalar(S), m = place('m', api.ms).multiplyScalar(S), z = tall ? 1.3 : low ? 1.25 : 1, re = 1.04 * z, rm = .74 * z;
+      const e = place('e', api.ms).multiplyScalar(S), m = place('m', api.ms).multiplyScalar(S), z = fitted ? fitted.z : big(), re = 1.04 * z, rm = .74 * z;
       earth.position.copy(e); mars.position.copy(m); earth.scale.setScalar(re); mars.scale.setScalar(rm); moon.scale.setScalar(.2 * z);
       const a = clock * .22; moon.position.set(e.x + Math.cos(a) * 2.1 * z, .32 * z * Math.sin(a), e.z + Math.sin(a) * 2.1 * z);
       const fill = v1.copy(wantP).normalize().multiplyScalar(.85);
@@ -175,7 +174,15 @@ window.Orrery = function (canvas, calm, map) {
     earthM.uniforms.t.value = clock; stars.forEach(s => s.position.copy(cam.position)); snap = false;
     ren.render(scene, cam); api.onframe && api.onframe(clock);
   }
-  api.seat = () => H < 500 ? [.7, .36] : W < 700 || W / H < .9 ? [.5, .245] : [.6, .275];   // where the Sun sits on the screen
+  const tall = () => W < 700 || W / H < .9, low = () => H < 500, tilt = () => (tall() ? 41 : 25) * D2R, big = () => tall() ? 1.3 : low() ? 1.25 : 1;
+  const far = () => 12.9 / (Math.tan(cam.fov * D2R / 2) * W / H * (tall() ? .93 : low() ? .4 : Math.min(.56, 1.02 * H / W)));
+  const home = () => low() ? [.7, .36] : tall() ? [.5, .245] : [.6, .275];
+  api.seat = () => fitted ? [home()[0], fitted.y / H] : home();   // where the Sun sits on the screen
+  // Keep both worlds and their names under `top` and clear of each chapter's title ({ ms, top, right } on the screen): the whole view
+  // moves up first, then lies flatter, the worlds a little smaller with it. One view for one screen size, so nothing but the planets moves between chapters.
+  api.fit = (top, words) => { fitted = null; if (!words) return; const d = far(), f = H / 2 / Math.tan(cam.fov * D2R / 2), x0 = home()[0] * W, spots = words.flatMap(w => [['e', 1.04], ['m', .74]].map(([p, r]) => { const v = place(p, w.ms).multiplyScalar(S); return [v.x, v.z, r, w]; }));
+    for (let a = tilt(); ; a -= D2R / 2) { const z = big() * Math.max(.62, 1 - 1.1 * (1 - a / tilt())); let y = home()[1] * H, hi = 1e9; for (const [px, pz, size, w] of spots) { const k = f / (d - pz * Math.cos(a)), r = size * z, c = pz * Math.sin(a) * k; hi = Math.min(hi, c - r * k - 4); if (x0 + px * k - Math.max(r * k, 30) < w.right + 12) y = Math.min(y, w.top - c - r * k - 32); }
+       if (y + hi >= top || a < 12 * D2R) { fitted = { el: a, y, z }; return; } } };
   api.size(); addEventListener('resize', api.size); globe.rotation.set(.1, 2.6, 0); api.frame = frame; api.clock = () => clock;
   return api;
   // A device without 3D graphics gets the same sky, drawn flat: the same places, the same distances, the same coasts.

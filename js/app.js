@@ -45,10 +45,16 @@ function cast(c) {
     if (it.more) { $('.ph', b).textContent = '+' + it.more; b.dataset.to = 'x-c-' + c.k; } b.className = it.tell ? 'tell' + (c.w === 'mars' ? ' mars' : '') : ''; b.style.transitionDelay = fresh ? i * 45 + 'ms' : '0ms'; b.style.transform = `translate(${x}px,0)`; b.style.opacity = 1; b.style.pointerEvents = ''; });
   castNow.forEach((b, k) => { if (!used.has(k)) { castNow.delete(k); b.style.transitionDelay = '0ms'; b.style.opacity = 0; b.style.transform += ' scale(.6)'; b.style.pointerEvents = 'none'; setTimeout(() => b.remove(), 500); } });
 }
+const words = c => `<h2 class="title" style="font-stretch:${stretch(c.v)}%">${esc(c.t)}</h2><p>${esc(c.date)}<br>${esc(c.who)}, ${esc(c.where)}</p><div class="do"><button class="go" data-to="read-${c.k}">Read</button><button class="alt" data-to="x-c-${c.k}">Behind the chapter</button></div>`;
+// the sky keeps clear of the words: every chapter's words are laid out once, unseen, and the sky fits above the highest title
+function clear() {
+  if (innerHeight < 500) return sky.fit(); const box = film.cloneNode(); box.className = 'lay'; box.style.visibility = 'hidden'; box.setAttribute('aria-hidden', 'true'); box.innerHTML = '<div class="hold">' + CH.map(c => `<div class="say">${words(c)}</div>`).join('') + '</div>'; document.body.append(box);
+  const g = document.createRange(), at = $$('.title', box).map((h, i) => { g.selectNodeContents(h); const r = g.getBoundingClientRect(); return { ms: CH[i].ms, top: h.getBoundingClientRect().top, right: r.right }; }); box.remove(); sky.fit(innerWidth <= 600 ? 80 : 62, at);
+}
 function caption(cur) {
   if (cur >= K && was >= K && cur !== was) learn('move'); was = cur; $('.way [data-step="-1"]').disabled = !cur; $('.way [data-step="1"]').disabled = cur === LAST;
   const a = cur < K, c = a ? CH[0] : CH[cur - K]; st.to = c.i; film.classList.toggle('intro', a); document.body.classList.toggle('opening', a); film.classList.toggle('bare', !!(a && OP[cur].trip)); say.classList.toggle('tell', a && cur > 0);
-  say.innerHTML = a ? OP[cur].h() : `<h2 class="title" style="font-stretch:${stretch(c.v)}%">${esc(c.t)}</h2><p>${esc(c.date)}<br>${esc(c.who)}, ${esc(c.where)}</p><div class="do"><button class="go" data-to="read-${c.k}">Read</button><button class="alt" data-to="x-c-${c.k}">Behind the chapter</button></div>`;
+  say.innerHTML = a ? OP[cur].h() : words(c);
   cast(a ? null : c); sky.noise = c.dark ? 1 : 0; const r = $('#rail'); r.setAttribute('aria-valuenow', c.i); r.setAttribute('aria-valuetext', `${c.t}, ${c.date}`);
 }
 function go(i, now) { film.scrollTop = (clamp(i, 0, N - 1) + K) * unit(); if (now) { P = i + K; lastS = -1; } }
@@ -210,10 +216,10 @@ addEventListener('keydown', e => {
   if (world && !B.contains('file') && !B.contains('index') && e.key.startsWith('Arrow') && !e.target.closest('.dock')) { e.preventDefault(); return sky.turn({ ArrowLeft: 15, ArrowRight: -15 }[e.key] || 0, { ArrowUp: 12, ArrowDown: -12 }[e.key] || 0); }
   if (B.contains('file') || B.contains('index') || B.contains('read') || world) return; const k = { ArrowRight: 1, ArrowDown: 1, PageDown: 1, ArrowLeft: -1, ArrowUp: -1, PageUp: -1 }[e.key]; if (k) { e.preventDefault(); film.scrollTop = clamp(Math.round(P) + k, 0, LAST) * unit(); } else if (e.key === 'Enter' && e.target.id === 'rail' && !intro()) to('read-' + CH[st.to].k);
 });
-addEventListener('resize', () => { const i = Math.round(P); film.scrollTop = i * unit(); lastS = -1; castNow.forEach(b => b.remove()); castNow.clear(); });
+addEventListener('resize', () => { clear(); const i = Math.round(P); film.scrollTop = i * unit(); lastS = -1; castNow.forEach(b => b.remove()); castNow.clear(); });
 
 /* ---------- the loop ---------- */
-let prev = 0, vel = 0; const put = (el, x, y) => el.style.transform = `translate(${x}px,${y}px) translate(-50%,-50%)`; sky.ms = CH[0].ms;
+let prev = 0, vel = 0; const put = (el, x, y) => el.style.transform = `translate(${x}px,${y}px) translate(-50%,-50%)`; sky.ms = CH[0].ms; clear(); document.fonts.ready.then(clear);
 const glide = (c, t, dt) => { const s = .62, w = 2 / s, x = w * dt, e = 1 / (1 + x + .48 * x * x + .235 * x * x * x), d = c - t, m = (vel + w * d) * dt; vel = (vel - w * m) * e; return t + (d + m) * e; };
 function tick(now) {
   const dt = Math.min(.05, (now - prev) / 1000); prev = now; if (!calm) requestAnimationFrame(tick); if (document.hidden) return; const t = now / 1000, B = document.body.classList;
