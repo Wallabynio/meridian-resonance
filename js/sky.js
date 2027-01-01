@@ -7,6 +7,9 @@ window.Orrery = function (canvas, calm, map) {
   ren.setClearColor(0x000000, 1);
   const scene = new T.Scene(), cam = new T.PerspectiveCamera(34, 1, 0.05, 900);
   const AZ = new T.Color('#2FA3E6'), RO = new T.Color('#F0505E');
+  // Everything that glows adds its light and its opacity together. Light without opacity is undefined over a page:
+  // Safari shows it, Chrome on a Mac drops it, and the signal, the orbits and the Sun are gone.
+  const ADD = { transparent: true, depthWrite: false, blending: T.CustomBlending, blendEquation: T.AddEquation, blendSrc: T.SrcAlphaFactor, blendDst: T.OneFactor, blendSrcAlpha: T.OneFactor, blendDstAlpha: T.OneFactor };
   const NOISE = `
   float h(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
   float n(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);
@@ -50,8 +53,8 @@ window.Orrery = function (canvas, calm, map) {
     gl_FragColor=vec4(pow(c*(.015+1.4*max(d,0.)),vec3(.8)),1.);}`);
   const airM = mat(`void main(){vec3 N=normalize(vN),V=normalize(cameraPosition-vP);
     float r=pow(smoothstep(0.,.55,abs(dot(N,V))),2.2);float d=smoothstep(-.35,.6,dot(N,L));
-    gl_FragColor=vec4(vec3(.05,.42,.85)*r*d*.9,1.);}`,
-    { side: T.BackSide, blending: T.CustomBlending, blendEquation: T.AddEquation, blendSrc: T.OneFactor, blendDst: T.OneFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor, transparent: true, depthWrite: false });
+    gl_FragColor=vec4(vec3(.05,.42,.85)/.85,r*d*.765);}`,
+    { side: T.BackSide, ...ADD });
   const ball = new T.SphereGeometry(1, 96, 64);
   const earth = new T.Group(), globe = new T.Mesh(ball, earthM), air = new T.Mesh(ball, airM);
   air.scale.setScalar(1.13); earth.add(globe, air);
@@ -74,15 +77,14 @@ window.Orrery = function (canvas, calm, map) {
   ring.add(dots(520, i => { const a = i / 520 * 6.283; return [1.2 * Math.cos(a), .004 * Math.sin(i * 9), 1.2 * Math.sin(a)]; }, 1.6, 0xffe2b8, .9));
   ring.rotation.set(.42, 0, .32); earth.add(ring);
 
-  const ADD = { transparent: true, depthWrite: false, blending: T.CustomBlending, blendEquation: T.AddEquation, blendSrc: T.SrcAlphaFactor, blendDst: T.OneFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor };
   const orbit = (pts, c) => { const n = pts.length, g = new T.BufferGeometry().setFromPoints(pts), f = new Float32Array(n); for (let i = 0; i < n; i++) f[i] = i / (n - 1); g.setAttribute('a', new T.BufferAttribute(f, 1));
     return new T.Line(g, new T.ShaderMaterial(Object.assign({ uniforms: { c: { value: c }, h: { value: 0 }, lo: { value: .2 } },
       vertexShader: 'attribute float a;varying float v;void main(){v=a;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-      fragmentShader: 'uniform vec3 c;uniform float h,lo;varying float v;void main(){float b=fract(h-v);gl_FragColor=vec4(c,lo+.8*exp(-b*7.));}' }, ADD))); };
+      fragmentShader: 'uniform vec3 c;uniform float h,lo;varying float v;void main(){float g=exp(-fract(h-v)*7.);gl_FragColor=vec4(mix(c,vec3(1.),.3+.45*g),lo+.8*g);}' }, ADD))); };
   const glowTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), g = x.createRadialGradient(64, 64, 0, 64, 64, 64);
     g.addColorStop(0, '#fff'); g.addColorStop(.08, 'rgba(255,250,240,.95)'); g.addColorStop(.2, 'rgba(255,225,190,.28)'); g.addColorStop(1, 'rgba(0,0,0,0)');
     x.fillStyle = g; x.fillRect(0, 0, 128, 128); return new T.CanvasTexture(c); })();
-  const sun = new T.Sprite(new T.SpriteMaterial({ map: glowTex, blending: T.CustomBlending, blendEquation: T.AddEquation, blendSrc: T.SrcAlphaFactor, blendDst: T.OneFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor, transparent: true, depthWrite: false })); scene.add(sun);
+  const sun = new T.Sprite(new T.SpriteMaterial({ map: glowTex, ...ADD })); scene.add(sun);
 
   // Where the planets are: the same two-body sums that give the chapter heads their delay
   const EL = { e: [1.00000261, .01671123, 100.46457166, 102.93768193, 0, 35999.37244981, .32327364], m: [1.52371034, .0933941, -4.55343205, -23.94362959, 49.55953891, 19140.30268499, .44441088] };
@@ -98,7 +100,7 @@ window.Orrery = function (canvas, calm, map) {
   const N = 1400, ga = new T.BufferGeometry(), aa = new Float32Array(N), pp = new Float32Array(N * 3);
   for (let i = 0; i < N; i++) aa[i] = i / (N - 1);
   ga.setAttribute('position', new T.BufferAttribute(pp, 3)); ga.setAttribute('a', new T.BufferAttribute(aa, 1));
-  const beamM = new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.CustomBlending, blendEquation: T.AddEquation, blendSrc: T.SrcAlphaFactor, blendDst: T.OneFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor,
+  const beamM = new T.ShaderMaterial({ ...ADD,
     uniforms: { E: { value: new T.Vector3() }, M: { value: new T.Vector3() }, t: { value: 0 }, sp: { value: .2 }, no: { value: 0 }, amp: { value: .1 }, px: { value: 1 } },
     vertexShader: `attribute float a;uniform vec3 E,M;uniform float t,sp,no,amp,px;varying float vA,vI;
      float r(float x){return fract(sin(x*91.7)*43758.5);}
@@ -107,10 +109,10 @@ window.Orrery = function (canvas, calm, map) {
       float w=sin(a*150.-t*7.)*k+.7*sin(a*210.+t*6.)*q;
       p+=vec3(0.,1.,0.)*amp*e*w;
       float j=r(a+floor(t*9.)*.013)-.5;p+=vec3(r(a*3.)-.5,j*1.6,r(a*7.)-.5)*no*amp*5.*e;
-      vA=a;vI=(.22+k+.8*q)*(1.-no*.72*e);
+      vA=a;vI=(.55+k+.8*q)*(1.-no*.72*e);
       gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);gl_PointSize=(1.4+2.6*k+2.*q)*px;}`,
     fragmentShader: `varying float vA,vI;void main(){float d=length(gl_PointCoord-.5);if(d>.5)discard;
-      vec3 c=vA<.5?mix(vec3(.10,.58,.95),vec3(1.),vA*2.):mix(vec3(1.),vec3(.98,.28,.34),vA*2.-1.);gl_FragColor=vec4(c,vI*(1.-d*1.6));}` });
+      vec3 c=vA<.5?mix(vec3(.45,.80,1.),vec3(1.),vA*2.):mix(vec3(1.),vec3(1.,.56,.60),vA*2.-1.);gl_FragColor=vec4(c,vI*(1.-d*1.6));}` });
   const beam = new T.Points(ga, beamM); beam.frustumCulled = false; scene.add(beam);
 
   const api = { mode: 'system', ms: 3944678400000, noise: 0, target: null, shift: 0, over: false };
@@ -140,7 +142,7 @@ window.Orrery = function (canvas, calm, map) {
     const dt = Math.min(.05, (now - last) / 1000 || 0); last = now; if (!calm) clock += dt;
     const k = snap || api.mode === 'system' ? 1 : 1 - Math.exp(-dt * 3.2), wantP = new T.Vector3(), wantL = new T.Vector3(), L = new T.Vector3();
     const hf = Math.tan(cam.fov * D2R / 2) * cam.aspect, sys = api.mode === 'system';
-    [oe, om, marks, beam, sun].forEach(o => o.visible = sys); ren.setClearAlpha(api.over ? 0 : 1); stars.forEach(s => s.visible = !api.over); sun.material.opacity = .62 + .38 * noise; oe.material.uniforms.lo.value = om.material.uniforms.lo.value = .3 + .25 * noise; earth.visible = sys || !api.target || api.target === 'earth'; mars.visible = sys || !api.target || api.target === 'mars'; moon.visible = sys || !api.target || api.target === 'moon'; ring.visible = true;
+    [oe, om, marks, beam, sun].forEach(o => o.visible = sys); ren.setClearAlpha(api.over ? 0 : 1); stars.forEach(s => s.visible = !api.over); sun.material.opacity = .62 + .38 * noise; oe.material.uniforms.lo.value = om.material.uniforms.lo.value = .4 + .25 * noise; earth.visible = sys || !api.target || api.target === 'earth'; mars.visible = sys || !api.target || api.target === 'mars'; moon.visible = sys || !api.target || api.target === 'moon'; ring.visible = true;
     px += (mx - px) * Math.min(1, dt * 3); py += (my - py) * Math.min(1, dt * 3);
     if (sys) {                                   // one fixed camera over the whole system: only the planets move
       const tall = W < 700 || W / H < .9, low = H < 500;
