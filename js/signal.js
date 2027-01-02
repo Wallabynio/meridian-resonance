@@ -9,12 +9,14 @@ window.SignalLine = function (cv, o) {
   const at = (A, i) => { i = clamp(i, 0, N - 1); const a = Math.floor(i), b = Math.min(N - 1, a + 1); return A[a] + (A[b] - A[a]) * (i - a); };
   const V = CH.map(c => c.v), q = k => V[clamp(k, 0, N - 1)], cr = i => { const a = Math.floor(i), t = i - a; return q(a) + .5 * t * (q(a + 1) - q(a - 1) + t * (2 * q(a - 1) - 5 * q(a) + 4 * q(a + 1) - q(a + 2) + t * (3 * (q(a) - q(a + 1)) + q(a + 2) - q(a - 1)))); };
   const rnd = n => { const s = Math.sin(n * 127.1) * 43758.5; return s - Math.floor(s); };
+  // No signal: the line sways slowly and never jumps to a new shape, and it eases in and out of the cut
+  const LOST = CH.map(c => c.dark ? 1 : 0), still = matchMedia('(prefers-reduced-motion:reduce)').matches, sway = (i, t) => Math.sin(i * 4.3 + t * .8) + .7 * Math.sin(i * 7.9 - t * 1.1) + .45 * Math.sin(i * 12.7 + t * .6);
   const draw = (t, f, lit) => {
     if (cv.clientWidth !== W || cv.clientHeight !== H) size(); if (!W) return;
     x.setTransform(D, 0, 0, D, 0, 0); x.clearRect(0, 0, W, H);
     const small = W < 700, base = H - (o.mini ? 26 : 38), K = Math.min(H * .7, base - 14) / 22.2, cur = Math.round(f), m = o.mini ? 0 : small ? 5 : 3.4, w = []; let s = 0;
     for (let i = 0; i < N; i++) { const g = 1 + m * Math.exp(-(((i - f) / 2.6) ** 2)); w.push(s + g / 2); s += g; } const pad = Math.max(16, (o.mini ? innerWidth : W) * .032); X = w.map(v => pad + v / s * (W - pad - Math.min(pad, 30)));
-    const marsY = i => { const c = CH[Math.round(i)]; return base - cr(i) * K + (c.dark ? (rnd(Math.floor(t * 12) + i * 31) - .5) * (o.mini ? 16 : 24) : 0); }, M = (N - 1) * 6;
+    const marsY = i => { return base - cr(i) * K + at(LOST, i) * sway(i, still ? 0 : t) * (o.mini ? 2.6 : 3.6); }, M = (N - 1) * 6;
     const g0 = x.createLinearGradient(0, base - 22 * K, 0, base); g0.addColorStop(0, 'rgba(217,61,74,.5)'); g0.addColorStop(.55, 'rgba(60,40,90,.16)'); g0.addColorStop(1, 'rgba(8,125,194,.55)'); x.fillStyle = g0; x.beginPath(); x.moveTo(X[0], base); for (let k = 0; k <= M; k++) x.lineTo(at(X, k / 6), marsY(k / 6)); x.lineTo(X[N - 1], base); x.fill();
     x.globalCompositeOperation = 'lighter';
     CH.forEach((c, i) => {
